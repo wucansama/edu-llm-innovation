@@ -1,0 +1,1178 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智教学 · 大学生技能教学 AI 智能体平台</title>
+<link rel="icon" href="/static/logo.svg?v=20261027i" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/logo.svg?v=20261027i">
+<link rel="stylesheet" href="/static/app.css?v=20261027i">
+<script src="/static/bg.js?v=20261027i" defer></script>
+</head>
+<body>
+
+<div class="bg-aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
+<canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
+
+<div id="loginView">
+  <div class="login-shell">
+    <section class="login-hero">
+      <div class="hero-stars" aria-hidden="true"></div>
+      <div class="login-brand">
+        <span class="mark"><img class="brand-logo" src="/static/logo.svg?v=20261027i" alt=""></span>
+        <div><b>智教学</b><small>AI VOCATIONAL LEARNING</small></div>
+      </div>
+      <h1>让每一次教学<br><em>都有据可依</em></h1>
+      <p class="lede">面向职业院校软件技术 / 人工智能 / 机电一体化等专业，把学情诊断、备课、批改、出题与个性化辅导收进一个工作台。</p>
+      <div class="login-points">
+        <div class="login-point">
+          <span class="ico">🧭</span>
+          <div><b>循证式生成</b><span>统计由本地引擎计算，AI 只负责解读，数字可溯源</span></div>
+        </div>
+        <div class="login-point">
+          <span class="ico">🔐</span>
+          <div><b>三端分权</b><span>教师 / 学生 / 教务后台各自独立，接口级权限校验</span></div>
+        </div>
+        <div class="login-point">
+          <span class="ico">🛟</span>
+          <div><b>断网可用</b><span>云端 → 本地 Ollama → 离线示例三级降级</span></div>
+        </div>
+      </div>
+      <blockquote class="login-quote">“数字由系统计算，结论由 AI 解读，最终由教师把关。”</blockquote>
+      <div class="login-capabilities">
+        <span><i>🧭</i><b>循证分析</b><em>数字可溯源</em></span>
+        <span><i>📝</i><b>智能备课</b><em>课标 RAG</em></span>
+        <span><i>🎯</i><b>个性辅导</b><em>一人一路径</em></span>
+      </div>
+      <div class="login-stats">
+        <div><b>10</b><span>教育智能体</span></div>
+        <div><b>3</b><span>角色端</span></div>
+        <div><b>6</b><span>能力维度</span></div>
+      </div>
+    </section>
+    <section class="login-card">
+      <div class="login-mobile-brand"><img src="/static/logo.svg?v=20261027i" alt=""><b>智教学</b></div>
+      <div class="eyebrow">Welcome back</div>
+      <h2>登录教学平台</h2>
+      <div class="sub">使用演示账号一键填入，立即体验教师端与学生端。</div>
+      <label>账号<input id="lgUser" placeholder="teacher / soft / ai / mech" autocomplete="username"></label>
+      <label>密码<input id="lgPass" type="password" placeholder="123456" autocomplete="current-password"></label>
+      <button class="btn block" id="lgBtn">登 录</button>
+      <div class="err" id="lgErr"></div>
+      <details class="quick" open>
+        <summary>演示账号 <span id="lgCount"></span></summary>
+        <div id="lgQuick"></div>
+      </details>
+      <div class="login-foot">智教学 · 大学生技能教学 AI 智能体平台<br><span>演示环境 · 数据仅用于教学展示</span></div>
+    </section>
+  </div>
+</div>
+
+<div id="appView">
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><img class="brand-logo" src="/static/logo.svg?v=20261027i" alt=""></span>
+      <span class="brand-txt"><b>智教学</b><small>AI 技能教学平台</small></span>
+    </div>
+    <span class="role-pill" id="rolePill">—</span>
+    <label id="majorBox" style="display:none">选择专业
+      <select id="examSel"></select>
+    </label>
+    <label id="classBox" style="display:none">班级
+      <select id="classSel"></select>
+    </label>
+    <div class="spacer"></div>
+    <div id="examMeta"></div>
+    <div class="userchip" id="userChip">—</div>
+    <button class="btn ghost btn-logout" id="lgOut">退出</button>
+  </div>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TOKEN_KEY = 'edu_token';
+const STATIC_MODE = new URLSearchParams(location.search).has('static');
+if(STATIC_MODE) document.documentElement.classList.add('static');
+let TOKEN = localStorage.getItem(TOKEN_KEY) || '';
+let USER = null, MAJORS = [], CUR = null;
+let AUTO = { learning:false };
+
+/* ================= 请求封装 ================= */
+function headers(){ const h={'Content-Type':'application/json'}; if(TOKEN) h['Authorization']='Bearer '+TOKEN; return h; }
+function authOnly(){ const h={}; if(TOKEN) h['Authorization']='Bearer '+TOKEN; return h; }
+async function req(url, method='GET', body){
+  const r = await fetch(url,{method, headers:headers(), body: body?JSON.stringify(body):undefined});
+  if(r.status===401){ doLogout(false); throw new Error('登录已过期，请重新登录'); }
+  if(!r.ok){ let d=''; try{ const j=await r.json(); d=j.detail||JSON.stringify(j); }catch(e){ d=r.statusText; } throw new Error('HTTP '+r.status+' · '+d); }
+  return r.json();
+}
+async function streamCall(url, body, onEvent){
+  const r = await fetch(url,{method:'POST', headers:headers(), body:JSON.stringify(body)});
+  if(r.status===401){ doLogout(false); throw new Error('登录已过期'); }
+  if(!r.ok){ let d=''; try{ const j=await r.json(); d=j.detail||JSON.stringify(j); }catch(e){ d=r.statusText; } throw new Error('HTTP '+r.status+' · '+d); }
+  if(!r.body) throw new Error('浏览器不支持流式');
+  const reader=r.body.getReader(); const dec=new TextDecoder(); let buf='';
+  window.__aiBusy=(window.__aiBusy||0)+1;
+  window.dispatchEvent(new Event('ai-busy'));
+  try{
+    while(true){
+      const r2=await reader.read(); if(r2.done) break;
+      buf+=dec.decode(r2.value,{stream:true});
+      let i;
+      while((i=buf.indexOf('\n'))>=0){
+        const line=buf.slice(0,i); buf=buf.slice(i+1);
+        if(!line.trim()) continue;
+        let o; try{ o=JSON.parse(line); }catch(e){ continue; }
+        onEvent(o);
+        if(o.kind==='done'){ try{await reader.cancel();}catch(e){} return; }
+      }
+    }
+  } finally {
+    window.__aiBusy=Math.max(0,(window.__aiBusy||1)-1);
+    if(!window.__aiBusy) window.dispatchEvent(new Event('ai-idle'));
+  }
+}
+function AIWriter(el,title){
+  el.style.display='block'; el.textContent='【'+title+'】\n';
+  const text=document.createTextNode('');
+  const caret=document.createElement('span'); caret.className='caret';
+  el.appendChild(text); el.appendChild(caret);
+  let pending='', raf=0, lastScroll=0;
+  const flush=()=>{
+    raf=0;
+    if(pending){ text.appendData(pending); pending=''; }
+    const now=performance.now();
+    if(now-lastScroll>90){ lastScroll=now; el.scrollTop=el.scrollHeight; }
+  };
+  return {
+    append(t){ pending+=t; if(!raf) raf=requestAnimationFrame(flush); },
+    end(){
+      if(raf){ cancelAnimationFrame(raf); raf=0; }
+      if(pending){ text.appendData(pending); pending=''; }
+      if(caret.parentNode) caret.remove();
+      el.scrollTop=el.scrollHeight;
+    },
+    reset(){
+      if(raf){ cancelAnimationFrame(raf); raf=0; }
+      pending=''; text.data='';
+      if(caret.parentNode) caret.remove();
+      el.textContent='';
+    }
+  };
+}
+
+/* ================= 登录 ================= */
+const quickFill = async()=>{
+  try{
+    const d = await fetch('/api/auth/accounts').then(r=>r.json());
+    if(!d.accounts || !d.accounts.length){ const q=document.querySelector('.quick'); if(q) q.style.display='none'; return; }
+    const groups = [['admin','后台端'],['teacher','教师端'],['student','学生端']];
+    let html='';
+    for(const [role,title] of groups){
+      const list = d.accounts.filter(a=>a.role===role);
+      if(!list.length) continue;
+      html += `<div class="acct-g">${title}（${list.length}）</div>` + list.map(a=>`
+        <div class="acct" title="${esc(a.label)} · 密码 ${esc(a.password)}">
+          <div class="acct-l">${esc(a.label)}</div>
+          <div class="acct-c">账号 <b>${esc(a.username)}</b><span class="sep">/</span><b>${esc(a.password)}</b>
+            <button data-u="${esc(a.username)}" data-p="${esc(a.password)}">填入</button></div>
+        </div>`).join('');
+    }
+    $('lgQuick').innerHTML = html;
+    const cnt=$('lgCount'); if(cnt) cnt.textContent='· '+d.accounts.length+' 个';
+    $('lgQuick').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      $('lgUser').value=b.dataset.u; $('lgPass').value=b.dataset.p;
+      $('lgErr').textContent=''; $('lgPass').focus();
+    });
+  }catch(e){ $('lgQuick').innerHTML='<div class="tip">无法连接后端</div>'; }
+};
+const doLogin = async()=>{
+  $('lgErr').textContent=''; $('lgBtn').disabled=true;
+  try{
+    const r = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:$('lgUser').value, password:$('lgPass').value})});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail||'登录失败');
+    TOKEN = d.token; USER = d.user; localStorage.setItem(TOKEN_KEY, TOKEN);
+    await enterApp();
+  }catch(e){ $('lgErr').textContent = e.message; }
+  finally{ $('lgBtn').disabled=false; }
+};
+$('lgBtn').onclick = doLogin;
+$('lgPass').onkeydown = e=>{ if(e.key==='Enter') doLogin(); };
+function doLogout(callServer=true){
+  if(callServer && TOKEN) fetch('/api/auth/logout',{method:'POST',headers:headers()}).catch(()=>{});
+  TOKEN=''; USER=null; localStorage.removeItem(TOKEN_KEY);
+  $('appView').style.display='none'; $('loginView').style.display='flex';
+}
+$('lgOut').onclick = ()=>doLogout();
+
+/* ================= 角色导航 ================= */
+const NAV = {
+  admin: [
+    ['dashboard','📊 数据总览'],['majors','🏫 专业班级'],['studMgmt','👥 学生管理'],
+    ['teachers','🧑🏫 教师管理'],['scores','📤 成绩上传'],['dataMgmt','🗂️ 数据查看'],['logs','📜 操作日志'],
+  ],
+  teacher: [
+    ['learning','📊 学情诊断'],['lesson','📝 智能备课'],['grading','✍️ 智慧批改'],
+    ['quiz','🧩 AI 自动出题'],['warning','🚨 教学预警'],['roster','👥 学生管理'],
+    ['messages','📢 通知留言'],['assistant','🤖 教研助手'],
+  ],
+  student: [
+    ['profile','🧬 我的画像'],['analysis','🧠 AI 学情分析'],['skills','🎯 技能提升'],
+    ['tutor','💬 AI 辅导'],['plan','📅 学习计划'],['rank','🏆 我的排名'],['messages','📮 师生留言'],
+  ],
+};
+const TITLES = {dashboard:'后台数据总览',majors:'专业与班级管理',studMgmt:'学生管理（增删改）',
+  teachers:'教师管理（增删改）',scores:'成绩上传与录入',dataMgmt:'数据查看',logs:'操作日志',
+  learning:'学情诊断',lesson:'智能备课',grading:'智慧批改',quiz:'AI 自动出题',
+  warning:'教学预警',roster:'学生管理',messages:'通知与师生留言',
+  assistant:'AI 教研助手',profile:'我的技能画像',analysis:'AI 学情分析',skills:'技能提升推荐',
+  tutor:'AI 个性化辅导',plan:'AI 学习计划',rank:'班级排名'};
+
+const PANEL_META = {
+  dashboard:{icon:'📊',kicker:'ADMIN OVERVIEW',sub:'全校数据、分层结构与六维能力均值，一屏掌握教学全局。',accent:'#4f46e5',accent2:'#06b6d4',badge:'LIVE'},
+  majors:{icon:'🏫',kicker:'ORGANIZATION',sub:'专业、班级与测评数据的一体化组织管理。',accent:'#0ea5e9',accent2:'#6366f1',badge:'ORG'},
+  studMgmt:{icon:'👥',kicker:'STUDENT DATA',sub:'班级学生名单、姓名与成绩结构的增删改。',accent:'#14b8a6',accent2:'#0ea5e9',badge:'DATA'},
+  teachers:{icon:'🧑‍🏫',kicker:'FACULTY',sub:'教师账号、专业归属与权限入口管理。',accent:'#f59e0b',accent2:'#ec4899',badge:'ADMIN'},
+  scores:{icon:'📤',kicker:'SCORE INGEST',sub:'Excel / CSV 批量导入，自动生成科目统计与成绩矩阵。',accent:'#8b5cf6',accent2:'#06b6d4',badge:'IMPORT'},
+  dataMgmt:{icon:'🗂️',kicker:'MESSAGE ARCHIVE',sub:'全站留言、通知与运行数据的统一查看。',accent:'#64748b',accent2:'#38bdf8',badge:'VIEW'},
+  logs:{icon:'📜',kicker:'AUDIT LOG',sub:'关键操作留痕，支持按最新记录追溯。',accent:'#64748b',accent2:'#a78bfa',badge:'AUDIT'},
+  learning:{icon:'📊',kicker:'EVIDENCE-BASED INSIGHT',sub:'先看确定性统计，再让 AI 解读；数字可溯源。',accent:'#2563eb',accent2:'#06b6d4',badge:'AI'},
+  lesson:{icon:'📝',kicker:'LESSON STUDIO',sub:'课标知识库 + 班级学情，生成可直接使用的教案。',accent:'#8b5cf6',accent2:'#6366f1',badge:'RAG'},
+  grading:{icon:'✍️',kicker:'SMART GRADING',sub:'按评分标准分维度批改，给出原文引用与改写示例。',accent:'#ec4899',accent2:'#f59e0b',badge:'AI'},
+  quiz:{icon:'🧩',kicker:'QUESTION GENERATOR',sub:'按知识点、题型与难度生成测验题与参考答案。',accent:'#f59e0b',accent2:'#ef4444',badge:'GEN'},
+  warning:{icon:'🚨',kicker:'EARLY WARNING',sub:'规则引擎识别风险学生，AI 生成分级干预建议。',accent:'#ef4444',accent2:'#f97316',badge:'RISK'},
+  roster:{icon:'👥',kicker:'CLASS ROSTER',sub:'班级学生画像、分层与智能标签一表掌握。',accent:'#14b8a6',accent2:'#22c55e',badge:'CLASS'},
+  messages:{icon:'📢',kicker:'COMMUNICATION',sub:'班级通知与一对一来往，消息留痕可追溯。',accent:'#06b6d4',accent2:'#3b82f6',badge:'CHAT'},
+  assistant:{icon:'🤖',kicker:'TEACHING COPILOT',sub:'教研设计、实训项目与评价方案的 AI 助手。',accent:'#6366f1',accent2:'#8b5cf6',badge:'COPILOT'},
+  profile:{icon:'🧬',kicker:'MY PROFILE',sub:'六维能力、知识点掌握度与智能标签的个人画像。',accent:'#8b5cf6',accent2:'#ec4899',badge:'ME'},
+  analysis:{icon:'🧠',kicker:'AI ANALYSIS',sub:'基于本人数据的温暖、诚实的学情分析。',accent:'#2563eb',accent2:'#8b5cf6',badge:'AI'},
+  skills:{icon:'🎯',kicker:'SKILL BOOST',sub:'针对短板推荐微项目、任务清单与验收标准。',accent:'#10b981',accent2:'#06b6d4',badge:'GROW'},
+  tutor:{icon:'💬',kicker:'SOCRATIC TUTOR',sub:'只提问、不直接给答案，陪你把思路想通。',accent:'#0ea5e9',accent2:'#6366f1',badge:'TUTOR'},
+  plan:{icon:'📅',kicker:'STUDY PLAN',sub:'把短板拆成两周可执行、可检验的学习计划。',accent:'#f59e0b',accent2:'#10b981',badge:'PLAN'},
+  rank:{icon:'🏆',kicker:'CLASS RANK',sub:'班级排名与分层，明确当前位置与提升目标。',accent:'#eab308',accent2:'#f97316',badge:'RANK'},
+};
+const DEFAULT_META = {icon:'✨',kicker:'WORKSPACE',sub:'',accent:'#4f46e5',accent2:'#06b6d4',badge:'AI'};
+const PANELS = {};
+
+function buildNav(){
+  const items = NAV[USER.role] || [];
+  $('nav').innerHTML = items.map(([id,t],i)=>{
+    const m = PANEL_META[id] || DEFAULT_META;
+    const label = t.includes(' ') ? t.slice(t.indexOf(' ')+1) : t;
+    return `<button data-tab="${id}" class="${i===0?'on':''}" style="--dot:${m.accent};--nav-accent:${m.accent};--nav-accent2:${m.accent2}"><span class="nav-ico">${m.icon}</span><span class="nav-label">${label}</span></button>`;
+  }).join('');
+  $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>activate(b.dataset.tab));
+  $('main').innerHTML = `<div class="panel-stage">` + items.map(([id],i)=>{
+    const m = PANEL_META[id] || DEFAULT_META;
+    return `<section class="panel ${i===0?'on':''}" id="p-${id}" data-tab="${id}" style="--accent:${m.accent};--accent2:${m.accent2}">
+      <div class="panel-head">
+        <div class="panel-icon">${m.icon}</div>
+        <div class="panel-title"><div class="panel-kicker">${m.kicker}</div><h2>${TITLES[id]}</h2><p>${m.sub}</p></div>
+        <div class="panel-badge"><i></i>${m.badge}</div>
+      </div>
+      <div id="c-${id}" class="panel-body"></div>
+    </section>`;
+  }).join('') + `</div><footer class="app-foot"><span class="foot-brand"><img src="/static/logo.svg?v=20261027i" alt="" class="foot-logo">智教学 · 大学生技能教学 AI 智能体平台</span><span>演示环境 · v0.3</span></footer>`;
+}
+let panelSwitchSeq = 0;
+function activate(tab){
+  const seq = ++panelSwitchSeq;
+  const next = $('p-'+tab);
+  if(!next) return;
+  const current = document.querySelector('.panel.on');
+  const instant = STATIC_MODE || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 快速连点时，先清掉上一次尚未结束的新面板，避免多个面板同时占位
+  document.querySelectorAll('.panel.on').forEach(p=>{
+    if(p !== current) p.classList.remove('on','panel-enter','panel-in','panel-leave');
+  });
+
+  $('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  const m = PANEL_META[tab];
+  if(m){
+    document.documentElement.style.setProperty('--accent', m.accent);
+    document.documentElement.style.setProperty('--accent2', m.accent2);
+  }
+  if(PANELS[tab]) PANELS[tab]();
+  if(current && current !== next) window.scrollTo({top:0,behavior:'auto'});
+
+  if(current === next){
+    next.classList.add('on');
+    setTimeout(()=>{ if(seq===panelSwitchSeq) animateCounts($('main')); }, 40);
+    return;
+  }
+  if(current && !instant){
+    // 新旧面板在同一网格单元格叠放，同步做淡出/淡入，避免中间空一帧
+    next.classList.add('on','panel-enter');
+    void next.offsetWidth;
+    current.classList.add('panel-leave');
+    requestAnimationFrame(()=>{
+      if(seq !== panelSwitchSeq) return;
+      next.classList.add('panel-in');
+    });
+    setTimeout(()=>{
+      if(seq !== panelSwitchSeq) return;
+      current.classList.remove('on','panel-leave');
+      next.classList.remove('panel-enter','panel-in');
+      animateCounts($('main'));
+    }, 360);
+  }else{
+    document.querySelectorAll('.panel').forEach(p=>{ if(p!==next) p.classList.remove('on','panel-leave','panel-enter','panel-in'); });
+    next.classList.add('on');
+    setTimeout(()=>{ if(seq===panelSwitchSeq) animateCounts($('main')); }, 40);
+  }
+}
+const CURRENT_TAB = ()=> (document.querySelector('#nav button.on')||{dataset:{}}).dataset.tab;
+
+/* 把宽表格收进横向滚动容器，窄屏不挤压布局 */
+function wrapOneTable(t){
+  const p=t.parentElement;
+  if(p && p.classList && p.classList.contains('table-wrap')) return;
+  const w=document.createElement('div'); w.className='table-wrap';
+  t.parentNode.insertBefore(w,t); w.appendChild(t);
+}
+function wrapTables(root=document){
+  root.querySelectorAll('table').forEach(wrapOneTable);
+}
+new MutationObserver(muts=>{
+  for(const m of muts) for(const n of m.addedNodes){
+    if(n.nodeType!==1) continue;
+    if(n.tagName==='TABLE') wrapOneTable(n);
+    else if(n.querySelectorAll) n.querySelectorAll('table').forEach(wrapOneTable);
+  }
+}).observe($('main'),{childList:true,subtree:true});
+
+/* ================= 启动 ================= */
+async function enterApp(){
+  $('loginView').style.display='none'; $('appView').style.display='grid';
+  $('rolePill').textContent = USER.role==='admin' ? '后台端' : (USER.role==='teacher' ? '教师端' : '学生端');
+  $('userChip').textContent = USER.name + (USER.title? ' · '+USER.title : '');
+  buildNav();
+  if(USER.role==='teacher' || USER.role==='admin'){
+    $('majorBox').style.display='flex';
+    $('classBox').style.display='flex';
+    await loadCatalog();
+    activate(NAV[USER.role][0][0]);
+  }else{
+    $('majorBox').style.display='none';
+    $('classBox').style.display='none';
+    activate('profile');
+  }
+}
+async function loadCatalog(keepIndex){
+  try{
+    const d = await req('/api/catalog/majors');
+    MAJORS = d.majors;
+    $('examSel').innerHTML = MAJORS.map((m,i)=>`<option value="${i}">${esc(m.icon)} ${esc(m.name)}</option>`).join('');
+    $('examSel').onchange = ()=>populate(+$('examSel').value);
+    populate(keepIndex!=null && MAJORS[keepIndex] ? keepIndex : 0);
+  }catch(e){ $('examMeta').textContent='专业目录加载失败：'+e.message; }
+}
+function populate(i){
+  CUR = MAJORS[i];
+  const list = CUR.assessments && CUR.assessments.length ? CUR.assessments : [{}];
+  $('classSel').innerHTML = list.map((a,idx)=>`<option value="${idx}">${esc(a.class_name||'（无班级）')}</option>`).join('');
+  $('classSel').onchange = ()=>{ CUR.assessment = list[+$('classSel').value]; renderMeta(); const t=CURRENT_TAB(); if(PANELS[t]) PANELS[t](); };
+  CUR.assessment = list[0];
+  renderMeta();
+  const t = CURRENT_TAB();
+  if(PANELS[t]) PANELS[t]();
+}
+function renderMeta(){
+  $('examMeta').textContent = CUR ? `${CUR.icon} ${CUR.name} · ${(CUR.assessment||{}).class_name || CUR.class_name || ''}` : '';
+}
+
+async function boot(){
+  if(TOKEN){
+    try{ const d = await req('/api/auth/me'); USER = d.user; await enterApp(); return; }catch(e){}
+  }
+  $('loginView').style.display='flex'; quickFill();
+}
+boot();
+
+/* ================= 通用渲染 ================= */
+const tierColor = t => t&&t.includes('拔尖')?'t1': t&&t.includes('优秀')?'t2': t&&t.includes('中坚')?'t3': t&&t.includes('临界')?'t4':'t5';
+const chipsHTML = (tags=[])=> tags.length? '<div class="chips">'+tags.map(t=>{
+  const base=(t.includes('弱项')||t.includes('短板')||t.includes('漏答'))?'warn':'';
+  return `<span class="chip ${tierColor(t)} ${base}">${esc(t)}</span>`;}).join('')+'</div>':'';
+function radarSVG(labels, values){
+  const n=labels.length,W=340,H=320,cx=170,cy=158,R=96;
+  const P=(i,r)=>{const a=2*Math.PI*i/n-Math.PI/2;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  const poly=pts=>pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const gid='rg'+Math.random().toString(36).slice(2,8);
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>
+    <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity=".42"/><stop offset="100%" stop-color="#06b6d4" stop-opacity=".16"/></linearGradient>
+    <linearGradient id="${gid}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient>
+  </defs>`;
+  [25,50,75,100].forEach(rr=>s+=`<polygon points="${poly([...Array(n)].map((_,i)=>P(i,R*rr/100)))}" fill="none" stroke="rgba(99,102,241,.14)"/>`);
+  for(let i=0;i<n;i++){const[x0,y0]=P(i,0),[x1,y1]=P(i,R);s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="rgba(99,102,241,.12)"/>`;}
+  const vp=values.map((v,i)=>P(i,Math.max(4,Math.min(100,v))/100*R));
+  s+=`<polygon points="${poly(vp)}" fill="url(#${gid})" stroke="url(#${gid}s)" stroke-width="2.5"/>`;
+  vp.forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#6366f1"/>`);
+  for(let i=0;i<n;i++){const[x,y]=P(i,R+24);const an=Math.abs(x-cx)<8?'middle':(x<cx?'end':'start');
+    s+=`<text x="${x}" y="${y+4}" text-anchor="${an}" font-size="12" fill="#475467">${esc(labels[i])} ${Math.round(values[i])}</text>`;}
+  return s+'</svg>';
+}
+const radarCard = (title,dims,map)=>{ if(!dims||!dims.length) return '';
+  return `<div class="radwrap"><b style="font-size:13px;color:#334155;margin-bottom:4px">${esc(title||'')}</b>${radarSVG(dims,dims.map(d=>map[d]??0))}</div>`; };
+const barList = (obj, order)=>{
+  const keys = order || Object.keys(obj||{});
+  const items = keys.map(k=>{ const v=obj[k]??0; const c=v>=70?'#059669':v>=55?'#d97706':'#e11d48';
+    return `<div class="bitem"><span class="bl"><span>${esc(k)}</span><b style="color:${c}">${v}%</b></span><div class="bar"><i style="width:${v}%"></i></div></div>`;}).join('');
+  return `<div class="barlist">${items}</div>`;
+};
+const statsGrid = items=>'<div class="grid stats">'+items.map(([v,l],i)=>{
+  const s=String(v??''); const m=s.match(/^(-?\d+(?:\.\d+)?)(.*)$/);
+  const attrs=m?` data-count="${m[1]}" data-suffix="${esc(m[2])}"`:'';
+  return `<div class="stat stat-${i%4}"><span>${l}</span><b${attrs}>${v}</b></div>`;
+}).join('')+'</div>';
+
+function animateCounts(root=document){
+  const els=[...root.querySelectorAll('.stat b[data-count]')];
+  if(root.matches && root.matches('.stat b[data-count]')) els.push(root);
+  els.forEach(el=>{
+    if(el.dataset.counted) return;
+    const target=parseFloat(el.dataset.count);
+    if(Number.isNaN(target)) return;
+    el.dataset.counted='1';
+    const suffix=el.dataset.suffix||'';
+    const dec=(String(el.dataset.count).split('.')[1]||'').length;
+    if(STATIC_MODE || matchMedia('(prefers-reduced-motion: reduce)').matches){
+      el.textContent=target.toFixed(dec)+suffix; return;
+    }
+    const start=performance.now(), dur=3000;
+    let last=0;
+    const tick=now=>{
+      const p=Math.min(1,Math.max(0,(now-start)/dur)), e=1-Math.pow(1-p,3);
+      if(p>=1 || now-last>32){ last=now; el.textContent=(target*e).toFixed(dec)+suffix; }
+      if(p<1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    // 兜底：即使 rAF 被节流/后台标签页暂停，也在动画结束后落到最终值
+    setTimeout(()=>{ el.textContent=target.toFixed(dec)+suffix; }, dur+120);
+  });
+}
+new MutationObserver(muts=>{
+  for(const m of muts) for(const n of m.addedNodes){
+    if(n.nodeType===1) animateCounts(n);
+  }
+}).observe($('main'),{childList:true,subtree:true});
+
+/* 按钮点击水波纹 */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.btn');
+  if(!b || b.disabled) return;
+  const r=b.getBoundingClientRect(), size=Math.max(r.width,r.height)*1.2;
+  const s=document.createElement('span'); s.className='ripple';
+  s.style.width=s.style.height=size+'px';
+  s.style.left=(e.clientX-r.left-size/2)+'px';
+  s.style.top=(e.clientY-r.top-size/2)+'px';
+  b.appendChild(s); setTimeout(()=>s.remove(),650);
+});
+
+/* ================= 教师端：学情诊断 ================= */
+PANELS.learning = ()=>{
+  $('c-learning').innerHTML = `
+    <div class="row">
+      <button class="btn" id="btnClass">📈 班级学情分析</button>
+      <label class="f">分析单个学生<select id="stuSelect"></select></label>
+      <button class="btn ghost" id="btnStudent">该生学情分析</button>
+    </div>
+    <div class="tip">统计为本地确定性计算（可溯源），AI 报告流式生成。</div>
+    <div id="learnStats"></div>
+    <pre class="ai" id="learnAI" style="display:none"></pre>`;
+  const stus = (CUR&&CUR.assessment&&CUR.assessment.students)||[];
+  $('stuSelect').innerHTML = stus.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  window.__runStudent = id=>{ if(id) $('stuSelect').value=id;
+    run('/api/learning/student/stream',{exam_id:CUR.assessment.exam_id, student_id:$('stuSelect').value},'AI 个体学情与辅导建议'); };
+  window.__runClass = ()=>run('/api/learning/class/stream',{exam_id:CUR.assessment.exam_id},'AI 教研分析建议');
+  $('btnClass').onclick = ()=>window.__runClass();
+  $('btnStudent').onclick = ()=>window.__runStudent();
+  if(!AUTO.learning && CUR){ AUTO.learning=true; setTimeout(()=>window.__runClass&&window.__runClass(),300); }
+};
+function renderClassStats(stats){
+  const dims=stats.ability_dims||[];
+  const ab={}; (stats.ability_mastery||[]).forEach(a=>ab[a.name]=a.mastery);
+  const tierChips=Object.entries(stats.tier_dist||{}).map(([t,c])=>`<span class="chip ${tierColor(t)}">${esc(t)} ${c}人</span>`).join('');
+  const weakOf=s=>(s.tags||[]).filter(t=>t.includes('弱项')||t.includes('短板')).slice(0,2)
+    .map(t=>`<span class="chip warn">${esc(t)}</span>`).join(' ')||'—';
+  const rows=stats.students.map(s=>`<tr><td>${s.rank}</td>
+    <td><span class="linkstu" data-sid="${s.id}">${esc(s.name)}</span></td>
+    <td>${s.total}</td><td>${s.percent}%</td>
+    <td><span class="chip ${tierColor(s.tier)}">${esc(s.tier)}</span></td>
+    <td class="weakcell">${weakOf(s)}</td></tr>`).join('');
+  setTimeout(()=>document.querySelectorAll('#learnStats .linkstu').forEach(a=>a.onclick=()=>window.__runStudent&&window.__runStudent(a.dataset.sid)),0);
+  return statsGrid([[stats.avg,'平均分'],[stats.pass_rate+'%','及格率'],[stats.good_rate+'%','优良率(≥85%)'],[stats.max+' / '+stats.min,'最高 / 最低']])
+    + (tierChips?`<div class="chips">${tierChips}</div>`:'')
+    + `<div class="duo" style="margin-top:16px">
+         <div><h2>班级六维能力画像</h2>${radarCard('',dims,ab)}</div>
+         <div><h2>六维能力掌握度</h2>${barList(ab,dims)}</div>
+       </div>
+       <div style="margin-top:20px"><h2>知识点掌握度（薄弱→扎实）</h2>${barList(Object.fromEntries((stats.knowledge_mastery||[]).map(k=>[k.name,k.mastery])))}</div>
+       <div style="margin-top:20px"><h2>🏆 班级排行（点击姓名看个人）</h2>
+         <table><tr><th>名次</th><th>姓名</th><th>总分</th><th>得分率</th><th>分层</th><th>短板</th></tr>${rows}</table>
+       </div>`;
+}
+async function run(url,body,title){
+  $('btnClass').disabled=$('btnStudent').disabled=true;
+  $('learnStats').innerHTML='<div class="load"><span class="spinner"></span>统计分析中…</div>';
+  const ai=$('learnAI'); ai.style.display='none'; let w=null;
+  try{
+    await streamCall(url,body,ev=>{
+      if(ev.kind==='stats'){
+        $('learnStats').innerHTML = ev.payload.students ? renderClassStats(ev.payload) : renderStudentStats(ev.payload);
+        w=AIWriter(ai,title);
+      }
+      else if(ev.kind==='text'){ w&&w.append(ev.delta); }
+      else if(ev.kind==='error'){ throw new Error(ev.message); }
+    });
+    w&&w.end();
+  }catch(e){ $('learnStats').innerHTML=`<div class="err">${esc(e.message)}</div>`; ai.style.display='none'; }
+  finally{ $('btnClass').disabled=$('btnStudent').disabled=false; }
+}
+function renderStudentStats(s){
+  const dims=s.ability_dims||[];
+  const ab=s.ability_rate||{};
+  return `
+    <div class="tip">学生：<b>${esc(s.name)}</b> · ${esc(s.class_name||'')}</div>
+    ${statsGrid([[s.total,'总分 / 名次 '+ (s.rank||'—')],[s.percent+'%','得分率'],[s.unanswered,'未作答题数'],[esc(s.tier||'—'),'分层']])}
+    <h2>🏷️ 智能标签</h2>${chipsHTML(s.tags)}
+    <div class="duo"><div><h2>🧬 六维能力画像</h2>${radarCard(s.name,dims,ab)}</div>
+    <div><h2>六维掌握度</h2>${barList(ab,dims)}</div></div>
+    <div style="margin-top:16px"><h2>知识点掌握度</h2>${barList(s.knowledge_rate||{})}</div>`;
+}
+
+/* ================= 教师端：智能备课 ================= */
+PANELS.lesson = ()=>{
+  const courses = (CUR&&CUR.courses)||[];
+  $('c-lesson').innerHTML = `
+    <div class="row">
+      <label class="f">课程/章节<select id="lpChapter">${courses.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px;padding-bottom:9px"><input type="checkbox" id="lpLearn" checked>结合所选班级学情</label>
+      <button class="btn" id="btnLesson">生成教案</button>
+    </div>
+    <div class="tip">教案将引用课标/技能知识库片段，并对齐该班薄弱能力。</div>
+    <pre class="ai" id="lessonAI" style="display:none"></pre>`;
+  $('btnLesson').onclick = async()=>{
+    const b=$('btnLesson'); b.disabled=true;
+    const el=$('lessonAI'); el.style.display='block'; const w=AIWriter(el,'AI 教案（含依据与学情对齐）');
+    try{
+      await streamCall('/api/lesson/plan/stream',{exam_id:CUR.assessment.exam_id, subject:CUR.name, chapter:$('lpChapter').value, include_learning:$('lpLearn').checked},ev=>{ if(ev.kind==='text') w.append(ev.delta); });
+      w.end();
+    }catch(e){ w.reset(); el.textContent='请求失败：'+e.message; } finally{ b.disabled=false; }
+  };
+};
+
+/* ================= 教师端：智慧批改 ================= */
+PANELS.grading = ()=>{
+  $('c-grading').innerHTML = `
+    <div class="row"><button class="btn ghost" id="gSample">填入示例作答</button></div>
+    <label class="f">题目 / 任务要求<textarea id="gQ">请写出一个函数，判断字符串是否为回文，并说明时间复杂度。</textarea></label>
+    <label class="f">评分标准<textarea id="gR" placeholder="正确性40 / 复杂度分析30 / 代码规范20 / 边界处理10"></textarea></label>
+    <label class="f">学生作答<textarea id="gA"></textarea></label>
+    <button class="btn" id="gBtn">开始批改</button>
+    <pre class="ai" id="gAI" style="display:none"></pre>`;
+  $('gSample').onclick=()=>{ $('gA').value='def is_pal(s):\n    n=len(s)\n    for i in range(n//2):\n        if s[i]!=s[n-1-i]:\n            return False\n    return True\n# 时间复杂度 O(n)，只遍历一半。'; };
+  $('gBtn').onclick=async()=>{
+    const b=$('gBtn'); b.disabled=true; const el=$('gAI'); const w=AIWriter(el,'AI 批改结果');
+    try{ await streamCall('/api/grading/essay/stream',{subject:CUR?CUR.name:'专业', question:$('gQ').value, rubric:$('gR').value, answer:$('gA').value},ev=>{ if(ev.kind==='text') w.append(ev.delta); }); w.end(); }
+    catch(e){ w.reset(); el.textContent='请求失败：'+e.message; } finally{ b.disabled=false; }
+  };
+};
+
+/* ================= 教师端：AI 自动出题 ================= */
+PANELS.quiz = ()=>{
+  const courses=(CUR&&CUR.courses)||[];
+  $('c-quiz').innerHTML = `
+    <div class="row">
+      <label class="f">课程<select id="qCourse">${courses.map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
+      <label class="f">知识点（可留空）<input id="qKp" style="min-width:240px" placeholder="默认取该课程知识点"></label>
+      <label class="f">题量<input id="qN" type="number" value="5" min="1" max="20" style="width:80px"></label>
+      <label class="f">难度<select id="qD"><option>简单</option><option selected>中等</option><option>困难</option></select></label>
+      <label class="f">题型<input id="qT" value="选择题、简答题、实操题" style="min-width:190px"></label>
+      <button class="btn" id="qBtn">AI 生成试题</button>
+    </div>
+    <div class="tip">面向职业院校技能培养，突出实践应用；含参考答案与考查点。</div>
+    <pre class="ai" id="qAI" style="display:none"></pre>`;
+  $('qBtn').onclick=async()=>{
+    const b=$('qBtn'); b.disabled=true; const el=$('qAI'); const w=AIWriter(el,'AI 自动出题');
+    try{ await streamCall('/api/teacher/quiz/stream',{major_id:CUR.major_id, course:$('qCourse').value, knowledge_points:$('qKp').value, count:+$('qN').value, difficulty:$('qD').value, qtypes:$('qT').value},ev=>{ if(ev.kind==='text') w.append(ev.delta); }); w.end(); }
+    catch(e){ w.reset(); el.textContent='请求失败：'+e.message; } finally{ b.disabled=false; }
+  };
+};
+
+/* ================= 教师端：教学预警 ================= */
+PANELS.warning = ()=>{
+  $('c-warning').innerHTML = `
+    <div class="row"><button class="btn" id="wBtn">生成教学预警</button></div>
+    <div class="tip">系统自动筛选总分或能力维度异常的学生，并给出干预建议。</div>
+    <div id="wList"></div>
+    <pre class="ai" id="wAI" style="display:none"></pre>`;
+  $('wBtn').onclick=async()=>{
+    const b=$('wBtn'); b.disabled=true; $('wList').innerHTML='<div class="load"><span class="spinner"></span>分析中…</div>';
+    const el=$('wAI'); el.style.display='none'; let w=null;
+    try{
+      await streamCall('/api/teacher/warnings/stream',{exam_id:CUR.assessment.exam_id},ev=>{
+        if(ev.kind==='warnings'){ $('wList').innerHTML=renderWarnings(ev.payload); w=AIWriter(el,'AI 干预建议'); }
+        else if(ev.kind==='text'){ w&&w.append(ev.delta); }
+      });
+      w&&w.end();
+    }catch(e){ $('wList').innerHTML=`<div class="err">${esc(e.message)}</div>`; } finally{ b.disabled=false; }
+  };
+};
+function renderWarnings(p){
+  const card=(it,high)=>`<div class="warncard ${high?'high':''}">
+    <b>${esc(it.name)}</b> <span class="chip ${tierColor(it.tier)}">${esc(it.tier)}</span>
+    <span class="tip">名次 ${it.rank} · 得分率 ${it.percent}% · 短板「${esc(it.weakest_ability||'—')}」${it.weakest_ability_rate}%</span>
+    <div class="tip" style="margin-top:4px">${(it.reasons||[]).map(esc).join('；')}</div></div>`;
+  const high=(p.high||[]).map(i=>card(i,true)).join('');
+  const mid=(p.mid||[]).map(i=>card(i,false)).join('');
+  const weak=(p.weak_abilities||[]).map(a=>`<span class="chip warn">${esc(a.name)} ${a.mastery}%</span>`).join('');
+  return statsGrid([[p.count+' 人','预警人数'],[(p.high||[]).length,'高风险'],[(p.mid||[]).length,'中风险']])
+    + (p.count?`<h3>🚨 高风险</h3>${high||'<div class="empty">无</div>'}<h3>⚠️ 中风险</h3>${mid||'<div class="empty">无</div>'}`
+              :`<div class="empty">本班暂无需预警的学生 👏</div>`)
+    + (weak?`<h3>班级共性薄弱能力</h3><div class="chips">${weak}</div>`:'');
+}
+
+/* ================= 教师端：学生管理 ================= */
+PANELS.roster = ()=>{
+  $('c-roster').innerHTML = '<div class="load"><span class="spinner"></span>加载学生名单…</div>';
+  (async()=>{
+    try{
+      const d = await req('/api/teacher/students?exam_id='+encodeURIComponent(CUR.assessment.exam_id));
+      const rows=d.students.map(s=>`<tr><td>${s.rank}</td>
+        <td><span class="linkstu" data-sid="${s.id}">${esc(s.name)}</span></td>
+        <td>${s.total}</td><td>${s.percent}%</td>
+        <td><span class="chip ${tierColor(s.tier)}">${esc(s.tier)}</span></td>
+        <td>${(s.tags||[]).map(t=>`<span class="chip ${tierColor(t)}">${esc(t)}</span>`).join(' ')}</td></tr>`).join('');
+      $('c-roster').innerHTML = `<h2>${esc(d.class_name)} · 共 ${d.students.length} 人</h2>
+        <table><tr><th>名次</th><th>姓名</th><th>总分</th><th>得分率</th><th>分层</th><th>智能标签</th></tr>${rows}</table>
+        <div class="tip" style="margin-top:8px">点击姓名查看该生学情画像（自动跳转学情诊断）。</div>`;
+      document.querySelectorAll('#c-roster .linkstu').forEach(a=>a.onclick=()=>{ activate('learning'); setTimeout(()=>window.__runStudent&&window.__runStudent(a.dataset.sid),80); });
+    }catch(e){ $('c-roster').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  })();
+};
+
+/* ================= 学生端：我的画像 ================= */
+PANELS.profile = ()=>{
+  $('c-profile').innerHTML='<div class="load"><span class="spinner"></span>加载我的画像…</div>';
+  (async()=>{
+    try{
+      const p = await req('/api/student/profile');
+      const dims=p.ability_dims||[];
+      $('c-profile').innerHTML = `
+        <div class="tip">你好 ${esc(p.name)}，${esc(p.major_icon)} ${esc(p.major_name)} · ${esc(p.class_name)}</div>
+        ${statsGrid([[p.percent+'%','我的得分率'],[p.rank+' / '+p.class_size,'班级名次'],[p.tier,'我的分层'],[p.unanswered,'未作答题数']])}
+        <h2>🏷️ 我的智能标签</h2>${chipsHTML(p.tags)}
+        <div class="duo"><div><h2>🧬 六维能力画像</h2>${radarCard(p.name,dims,p.ability_rate||{})}</div>
+        <div><h2>六维掌握度</h2>${barList(p.ability_rate||{},dims)}</div></div>
+        <div style="margin-top:16px"><h2>知识点掌握度</h2>${barList(p.knowledge_rate||{})}</div>
+        <div class="tip" style="margin-top:10px">想看针对这些短板的学习计划？去「学习计划」一键生成 👉</div>`;
+    }catch(e){ $('c-profile').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  })();
+};
+
+/* ================= 学生端：AI 辅导 ================= */
+PANELS.tutor = ()=>{
+  $('c-tutor').innerHTML = `
+    <div class="tip">苏格拉底式引导：老师只提问、不直接给答案，帮你自己想通。</div>
+    <div class="chat" id="tuChat" style="margin-top:10px"></div>
+    <div class="chatrow"><input id="tuIn" placeholder="说出你卡住的知识点或题目…"><button class="btn" id="tuSend">发送</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="tuReset">清空对话</button></div>`;
+  const hist=[];
+  const add=(r,c)=>{ const d=document.createElement('div'); d.className='msg '+(r==='user'?'stu':'tch'); d.textContent=c; $('tuChat').appendChild(d); $('tuChat').scrollTop=$('tuChat').scrollHeight; };
+  const ask=async()=>{
+    const t=$('tuIn').value; if(!t.trim()) return; $('tuIn').value='';
+    hist.push({role:'user',content:t}); add('user',t);
+    $('tuSend').disabled=true;
+    const bub=document.createElement('div'); bub.className='msg tch';
+    bub.innerHTML='<div class="load"><span class="spinner"></span>老师正在思考…</div>';
+    $('tuChat').appendChild(bub); $('tuChat').scrollTop=$('tuChat').scrollHeight;
+    let full='', started=false, pending='', textNode=null, frame=0, lastScroll=0;
+    const flush=()=>{
+      frame=0;
+      if(!started){ bub.innerHTML=''; textNode=document.createTextNode(''); bub.appendChild(textNode); started=true; }
+      if(pending){ textNode.appendData(pending); pending=''; }
+      const now=performance.now();
+      if(now-lastScroll>90){ lastScroll=now; const c=$('tuChat'); if(c) c.scrollTop=c.scrollHeight; }
+    };
+    try{
+      await streamCall('/api/tutor/chat/stream',{subject:(CUR&&CUR.name)||(USER.major_id||'专业'), history:hist},ev=>{
+        if(ev.kind==='text'){ pending+=ev.delta; full+=ev.delta; if(!frame) frame=requestAnimationFrame(flush); }
+      });
+      if(frame){ cancelAnimationFrame(frame); frame=0; }
+      if(pending) flush();
+      hist.push({role:'assistant',content:full});
+    }catch(e){ if(frame){cancelAnimationFrame(frame);frame=0;} bub.innerHTML=''; bub.textContent='请求失败：'+e.message; }
+    finally{ $('tuSend').disabled=false; }
+  };
+  $('tuSend').onclick=ask;
+  $('tuIn').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); ask(); } };
+  $('tuReset').onclick=()=>{ hist.length=0; $('tuChat').innerHTML=''; };
+};
+
+/* ================= 学生端：AI 学习计划 ================= */
+PANELS.plan = ()=>{
+  $('c-plan').innerHTML = `
+    <div class="row">
+      <label class="f">额外诉求（可选）<input id="plFocus" style="min-width:300px" placeholder="如：两周后要考实操，想多练编程题"></label>
+      <button class="btn" id="plBtn">生成我的两周学习计划</button>
+    </div>
+    <div class="tip">AI 将结合你的六维能力、薄弱知识点与名次，生成可执行的计划。</div>
+    <pre class="ai" id="plAI" style="display:none"></pre>`;
+  $('plBtn').onclick=async()=>{
+    const b=$('plBtn'); b.disabled=true; const el=$('plAI'); el.style.display='block'; let w=AIWriter(el,'我的个性化学习计划');
+    try{
+      await streamCall('/api/student/plan/stream',{focus:$('plFocus').value},ev=>{
+        if(ev.kind==='profile'){ w=AIWriter(el,'我的个性化学习计划'); }
+        else if(ev.kind==='text'){ w.append(ev.delta); }
+      });
+      w.end();
+    }catch(e){ el.textContent='请求失败：'+e.message; } finally{ b.disabled=false; }
+  };
+};
+
+/* ================= 学生端：我的排名 ================= */
+PANELS.rank = ()=>{
+  $('c-rank').innerHTML='<div class="load"><span class="spinner"></span>加载排名…</div>';
+  (async()=>{
+    try{
+      const d = await req('/api/student/rank');
+      const rows=d.list.map(s=>{ const mine=s.id===d.me;
+        return `<tr style="${mine?'background:#eff6ff;font-weight:600':''}"><td>${s.rank}</td><td>${mine?'👉 ':''}${esc(s.name)}${mine?'（我）':''}</td><td>${s.percent}%</td><td><span class="chip ${tierColor(s.tier)}">${esc(s.tier)}</span></td></tr>`; }).join('');
+      const me=d.list.find(s=>s.id===d.me);
+      $('c-rank').innerHTML = `<h2>${esc(d.class_name)} 排行</h2>
+        ${me?statsGrid([[me.rank+' / '+d.list.length,'我的名次'],[me.percent+'%','我的得分率'],[me.tier,'我的分层']]):''}
+        <table><tr><th>名次</th><th>姓名</th><th>得分率</th><th>分层</th></tr>${rows}</table>`;
+    }catch(e){ $('c-rank').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  })();
+};
+
+/* ================= 后台：教师管理 ================= */
+PANELS.teachers = ()=>{
+  $('c-teachers').innerHTML='<div class="load"><span class="spinner"></span>加载教师…</div>';
+  const load=async()=>{
+    const d = await req('/api/admin/teachers');
+    const majorName = id => (d.majors||[]).find(m=>m.major_id===id)?.name || '—';
+    const rows=(d.teachers||[]).map(t=>`<tr>
+      <td><b>${esc(t.name)}</b></td><td>${esc(t.username)}</td><td>${esc(t.title||'—')}</td>
+      <td>${esc(majorName(t.major_id))}${t.custom?' <span class="chip t3">自定义</span>':''}</td>
+      <td><button class="btn ghost" data-edit="${t.username}" style="padding:4px 10px;font-size:12px">编辑</button>
+          <button class="btn ghost" data-del="${t.username}" style="padding:4px 10px;font-size:12px;color:#b91c1c">删除</button></td></tr>`).join('');
+    $('c-teachers').innerHTML = `
+      <h3>➕ 新增教师</h3>
+      <div class="row">
+        <label class="f">登录账号<input id="tcUser" placeholder="如 teacher_wang"></label>
+        <label class="f">姓名<input id="tcName" placeholder="如 王老师"></label>
+        <label class="f">职称/职务<input id="tcTitle" placeholder="如 专业带头人"></label>
+        <label class="f">所属专业<select id="tcMajor"><option value="">（不限）</option>${(d.majors||[]).map(m=>`<option value="${esc(m.major_id)}">${esc(m.icon)} ${esc(m.name)}</option>`).join('')}</select></label>
+        <label class="f">初始密码<input id="tcPass" value="123456" style="width:110px"></label>
+        <button class="btn" id="tcAdd">添加教师</button>
+        <span class="tip" id="tcMsg"></span>
+      </div>
+      <h3>🧑🏫 教师列表（共 ${d.teachers.length} 位）</h3>
+      <table><tr><th>姓名</th><th>登录账号</th><th>职称/职务</th><th>所属专业</th><th>操作</th></tr>${rows}</table>
+      <div class="tip" style="margin-top:8px">教师可自行登录教师端；删除内置教师会将其隐藏（可通过同名重新添加恢复）。</div>`;
+    $('tcAdd').onclick=async()=>{
+      try{ await req('/api/admin/teacher','POST',{username:$('tcUser').value, name:$('tcName').value, title:$('tcTitle').value, major_id:$('tcMajor').value, password:$('tcPass').value}); load(); }
+      catch(e){ $('tcMsg').textContent='❌ '+e.message; }
+    };
+    document.querySelectorAll('#c-teachers [data-edit]').forEach(b=>b.onclick=async()=>{
+      const t=(d.teachers||[]).find(x=>x.username===b.dataset.edit)||{};
+      const name=prompt('姓名：', t.name||''); if(name===null) return;
+      const title=prompt('职称/职务：', t.title||''); if(title===null) return;
+      const password=prompt('新密码（留空则不修改）：',''); if(password===null) return;
+      try{ await req('/api/admin/teacher','PUT',{username:b.dataset.edit, name:name.trim(), title:title.trim(), password:password.trim()||null}); load(); }
+      catch(e){ alert('修改失败：'+e.message); }
+    });
+    document.querySelectorAll('#c-teachers [data-del]').forEach(b=>b.onclick=async()=>{
+      if(!confirm('删除该教师账号？')) return;
+      try{ await req('/api/admin/teacher/'+encodeURIComponent(b.dataset.del),'DELETE'); load(); }
+      catch(e){ alert('删除失败：'+e.message); }
+    });
+  };
+  load();
+};
+
+/* ================= 后台：操作日志 ================= */
+PANELS.logs = ()=>{
+  $('c-logs').innerHTML='<div class="load"><span class="spinner"></span>加载日志…</div>';
+  (async()=>{
+    try{
+      const d = await req('/api/admin/logs');
+      const rows=(d.logs||[]).map(l=>`<tr><td>${esc(l.ts||'')}</td><td>${esc(l.actor||'')}</td><td>${esc(l.action||'')}</td><td>${esc(l.target||'')}</td></tr>`).join('')||'<tr><td colspan="4"><div class="tip">暂无操作记录</div></td></tr>';
+      $('c-logs').innerHTML = `<h2>📜 操作日志（最近 ${(d.logs||[]).length} 条）</h2>
+        <table><tr><th>时间</th><th>操作人</th><th>操作</th><th>对象</th></tr>${rows}</table>`;
+    }catch(e){ $('c-logs').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  })();
+};
+
+/* ================= 后台：数据总览 ================= */
+PANELS.dashboard = ()=>{
+  $('c-dashboard').innerHTML='<div class="load"><span class="spinner"></span>加载后台数据…</div>';
+  (async()=>{
+    try{
+      const d = await req('/api/admin/dashboard');
+      const t=d.totals;
+      const tierChips=Object.entries(d.tier_dist||{}).map(([k,c])=>`<span class="chip ${tierColor(k)}">${esc(k)} ${c}人</span>`).join('');
+      const majorRows=(d.majors||[]).map(m=>`<tr><td>${esc(m.icon)} ${esc(m.name)}${m.custom?' <span class="chip t3">自定义</span>':''}</td><td>${m.class_count}</td><td>${m.student_count}</td><td>${m.avg}</td></tr>`).join('');
+      const msgs=(d.recent_messages||[]).map(m=>`<div class="warncard"><b>${esc(m.from_name)}</b> <span class="chip">${m.scope==='class'?'通知':'私信'}</span> <span class="tip">${esc(m.ts||'')}</span><div style="font-size:13px;margin-top:4px">${esc(m.content)}</div></div>`).join('')||'<div class="tip">暂无留言</div>';
+      $('c-dashboard').innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:0">
+          <span class="tip" style="margin-right:auto">演示前可一键回到初始数据（新增专业/教师/留言会清空）。</span>
+          <button class="btn ghost" id="resetBtn">↺ 重置演示数据</button>
+        </div>`
+        + statsGrid([[t.majors,'专业数'],[t.classes,'班级数'],[t.students,'学生总数'],[t.teachers||0,'教师数'],[t.messages,'留言/通知数']])
+        + `<h2>🏫 各专业概览</h2><table><tr><th>专业</th><th>班级</th><th>学生</th><th>平均分</th></tr>${majorRows}</table>
+           <h2 style="margin-top:18px">🎯 全校六维能力均值</h2>${barList(Object.fromEntries((d.ability_avg||[]).map(a=>[a.name,a.mastery])))}
+           <h2 style="margin-top:18px">🏅 分层分布（全校）</h2><div class="chips">${tierChips||'<span class="tip">暂无数据</span>'}</div>
+           <h2 style="margin-top:18px">📨 最近留言/通知</h2><div class="msglist">${msgs}</div>
+           <h2 style="margin-top:22px">⚡ 快捷入口</h2>
+           <div class="quick-actions">
+             <button class="qa" data-to="majors"><b>🏫 专业与班级</b><span>新增专业 / 班级，自动生成测评</span></button>
+             <button class="qa" data-to="studMgmt"><b>👥 学生管理</b><span>增删改学生，维护成绩结构</span></button>
+             <button class="qa" data-to="scores"><b>📤 成绩上传</b><span>Excel / CSV 批量导入与统计</span></button>
+             <button class="qa" data-to="logs"><b>📜 操作日志</b><span>查看最近的关键操作留痕</span></button>
+           </div>
+           <h2 style="margin-top:22px">🛰️ 运行状态</h2>
+           <div class="status-strip">
+             <div><b>本地统计 + AI 解读</b><span>数字由引擎计算，报告由 AI 生成</span></div>
+             <div><b>${t.classes} 个班级 · ${t.students} 名学生</b><span>当前测评数据集规模</span></div>
+             <div><b>三端分权 · 三级降级</b><span>教师 / 学生 / 后台；云端 → 本地 → 离线</span></div>
+           </div>`;
+      $('resetBtn').onclick=async()=>{
+        if(!confirm('将恢复初始测评数据，并清空新增专业 / 教师 / 留言 / 日志。确定继续？')) return;
+        const b=$('resetBtn'); b.disabled=true; b.textContent='重置中…';
+        try{ await req('/api/admin/reset','POST'); await loadCatalog(); PANELS.dashboard(); }
+        catch(e){ alert('重置失败：'+e.message); b.disabled=false; b.textContent='↺ 重置演示数据'; }
+      };
+      $('c-dashboard').querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>activate(b.dataset.to));
+    }catch(e){ $('c-dashboard').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  })();
+};
+
+/* ================= 后台：专业与班级管理 ================= */
+PANELS.majors = ()=>{
+  $('c-majors').innerHTML = `
+    <h3>➕ 新增专业（同时生成首个班级测评数据）</h3>
+    <div class="row">
+      <label class="f">专业名称<input id="amName" placeholder="如 大数据技术"></label>
+      <label class="f">图标<input id="amIcon" value="📘" style="width:70px"></label>
+      <label class="f">年级<input id="amGrade" value="2025级" style="width:100px"></label>
+      <label class="f">首班名称<input id="amClass" placeholder="留空自动生成"></label>
+      <label class="f">首班人数<input id="amN" type="number" value="0" min="0" max="60" style="width:100px" title="0=空班，不自动生成演示学生"></label>
+    </div>
+    <label class="f">六维能力（逗号分隔）<input id="amDims" value="基础理论,实践操作,问题分析,工具应用,团队协作,职业规范"></label>
+    <label class="f" style="margin-top:8px">核心课程（逗号分隔）<input id="amCourses" value="专业核心课"></label>
+    <div class="row" style="margin-top:10px"><button class="btn" id="amBtn">创建专业</button><span class="tip" id="amMsg"></span></div>
+    <hr style="margin:18px 0;border:none;border-top:1px solid var(--line)">
+    <h3>➕ 新增班级</h3>
+    <div class="row">
+      <label class="f">所属专业<select id="acMajor">${(MAJORS||[]).map(m=>`<option value="${esc(m.major_id)}">${esc(m.icon)} ${esc(m.name)}</option>`).join('')}</select></label>
+      <label class="f">班级名称<input id="acName" placeholder="如 软件技术2025级2班"></label>
+      <label class="f">年级<input id="acGrade" value="2025级" style="width:100px"></label>
+      <label class="f">人数<input id="acN" type="number" value="0" min="0" max="60" style="width:100px" title="0=空班，不自动生成演示学生"></label>
+      <button class="btn" id="acBtn">创建班级</button>
+      <span class="tip" id="acMsg"></span>
+    </div>
+    <h3>📚 现有专业与班级（共 ${(MAJORS||[]).length} 个专业）</h3>
+    <div id="adList"></div>`;
+  $('adList').innerHTML = (MAJORS||[]).map(m=>`
+    <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <b>${esc(m.icon)} ${esc(m.name)}</b>${m.custom?' <span class="chip t3">自定义</span>':''}
+        <span class="tip">六维：${esc((m.ability_dims||[]).join(' / '))}</span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn ghost" data-delmajor="${m.major_id}" style="padding:5px 12px;font-size:12px">删除专业</button>
+      </div>
+      <div class="chips" style="margin-top:8px">${(m.assessments||[]).map(a=>`<span class="chip">${esc(a.class_name)} · ${(a.students||[]).length}人 <a data-delclass="${a.exam_id}" style="cursor:pointer;color:#b91c1c;margin-left:6px">✕</a></span>`).join('')||'<span class="tip">暂无班级</span>'}</div>
+    </div>`).join('');
+  document.querySelectorAll('#adList [data-delmajor]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('删除该专业及其所有班级数据？')) return;
+    await req('/api/admin/major/'+b.dataset.delmajor,'DELETE'); await loadCatalog(); PANELS.majors();
+  });
+  document.querySelectorAll('#adList [data-delclass]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('删除该班级及其成绩数据？')) return;
+    await req('/api/admin/class/'+b.dataset.delclass,'DELETE'); await loadCatalog(); PANELS.majors();
+  });
+  $('amBtn').onclick=async()=>{
+    const b=$('amBtn'); b.disabled=true; $('amMsg').textContent='创建中…';
+    try{
+      await req('/api/admin/major','POST',{name:$('amName').value, icon:$('amIcon').value, grade:$('amGrade').value,
+        first_class_name:$('amClass').value, student_count:+$('amN').value, ability_dims:$('amDims').value, courses:$('amCourses').value});
+      await loadCatalog(); PANELS.majors();
+    }catch(e){ $('amMsg').textContent='❌ '+e.message; }
+    finally{ b.disabled=false; }
+  };
+  $('acBtn').onclick=async()=>{
+    const b=$('acBtn'); b.disabled=true; $('acMsg').textContent='创建中…';
+    try{
+      await req('/api/admin/class','POST',{major_id:$('acMajor').value, class_name:$('acName').value, grade:$('acGrade').value, student_count:+$('acN').value});
+      await loadCatalog(); PANELS.majors();
+    }catch(e){ $('acMsg').textContent='❌ '+e.message; }
+    finally{ b.disabled=false; }
+  };
+};
+
+/* ================= 后台：学生管理（增删） ================= */
+PANELS.studMgmt = ()=>{
+  const exam = CUR && CUR.assessment && CUR.assessment.exam_id;
+  if(!exam){ $('c-studMgmt').innerHTML='<div class="tip">请先在上方选择一个班级。</div>'; return; }
+  $('c-studMgmt').innerHTML='<div class="load"><span class="spinner"></span>加载学生…</div>';
+  const load=async()=>{
+    const d = await req('/api/admin/students?exam_id='+encodeURIComponent(exam));
+    const rows=d.students.map(s=>`<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${s.total}</td>
+      <td><button class="btn ghost" data-edit="${s.id}" data-name="${esc(s.name)}" style="padding:4px 10px;font-size:12px">改名</button>
+          <button class="btn ghost" data-del="${s.id}" style="padding:4px 10px;font-size:12px;color:#b91c1c">删除</button></td></tr>`).join('');
+    $('c-studMgmt').innerHTML = `<h2>${esc(CUR.name)} · ${esc(d.class_name)} · 共 ${d.students.length} 人</h2>
+      <div class="row"><label class="f">新增学生姓名<input id="nsName" placeholder="姓名"></label><button class="btn" id="nsBtn">添加学生</button><span class="tip" id="nsMsg"></span></div>
+      <table><tr><th>学号</th><th>姓名</th><th>总分</th><th>操作</th></tr>${rows}</table>
+      <div class="tip" style="margin-top:8px">提示：在顶栏切换「专业 / 班级」即可管理其他班级的学生；成绩在「成绩上传」中录入或修改。</div>`;
+    $('nsBtn').onclick=async()=>{ const n=$('nsName').value.trim(); if(!n)return;
+      try{ await req('/api/admin/student','POST',{exam_id:exam,name:n}); $('nsName').value=''; load(); await loadCatalog(); }
+      catch(e){ $('nsMsg').textContent='❌ '+e.message; } };
+    document.querySelectorAll('#c-studMgmt [data-edit]').forEach(b=>b.onclick=async()=>{
+      const name=prompt('修改学生姓名：', b.dataset.name); if(name===null) return;
+      try{ await req('/api/admin/student','PUT',{exam_id:exam, student_id:b.dataset.edit, name:name.trim()}); load(); await loadCatalog(); }
+      catch(e){ alert('修改失败：'+e.message); }
+    });
+    document.querySelectorAll('#c-studMgmt [data-del]').forEach(b=>b.onclick=async()=>{
+      if(!confirm('删除该学生？该生成绩将一并删除。')) return;
+      await req('/api/admin/student?exam_id='+encodeURIComponent(exam)+'&student_id='+b.dataset.del,'DELETE'); load(); await loadCatalog();
+    });
+  };
+  load();
+};
+
+/* ================= 后台：成绩上传 ================= */
+PANELS.scores = ()=>{
+  const exam = CUR && CUR.assessment && CUR.assessment.exam_id;
+  if(!exam){ $('c-scores').innerHTML='<div class="tip">请先在上方选择一个班级。</div>'; return; }
+  $('c-scores').innerHTML = `
+    <h3>📤 成绩上传（按科目）</h3>
+    <div class="tip">表头：<b>姓名,科目,分数</b>（或先选科目，用 <b>姓名,分数</b>）。支持 Excel / CSV 文件或直接粘贴；空值不计入，超满分自动截断。上传后系统按科目<b>自动统计</b>。</div>
+    <div class="row" style="margin-top:10px">
+      <label class="f">科目（高职 · 本专业）<span id="subMajor" class="tip"></span>
+        <input id="subName" list="subjectList" value="语文" style="width:190px">
+        <datalist id="subjectList">
+          <option>语文</option><option>数学</option><option>英语</option><option>思想政治</option>
+          <option>计算机应用基础</option><option>体育与健康</option><option>职业素养</option>
+        </datalist>
+      </label>
+      <label class="f">满分<input id="subFull" type="number" value="100" style="width:90px"></label>
+      <button class="btn ghost" id="subTpl">载入科目模板</button>
+      <label class="f">选择 Excel/CSV 文件<input type="file" id="subFile" accept=".xlsx,.xls,.xlsm,.csv,.txt"></label>
+      <span class="tip" id="subMsg"></span>
+    </div>
+    <textarea id="subCsv" style="min-height:150px;font-family:ui-monospace,Consolas,monospace" placeholder="姓名,科目,分数&#10;杨雨,语文,88"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="subUp">上传/更新科目成绩（粘贴内容）</button></div>
+    <h3>📊 科目统计（自动）</h3><div id="subStats"></div>
+    <h3>🧮 各科成绩明细（含汇总）</h3><div id="subMatrix"></div>`;
+  const subRefresh=async()=>{
+    try{
+      const d=await req('/api/admin/scores/subjects?exam_id='+encodeURIComponent(exam));
+      const f=v=>(v==null?'—':v);
+      $('subStats').innerHTML = d.subjects.length
+        ? `<table><tr><th>科目</th><th>人数</th><th>平均分</th><th>最高</th><th>最低</th><th>及格率</th></tr>${d.subjects.map(s=>`<tr><td>${esc(s.subject)}</td><td>${s.count}</td><td>${f(s.avg)}</td><td>${f(s.max)}</td><td>${f(s.min)}</td><td>${s.pass_rate==null?'—':s.pass_rate+'%'}</td></tr>`).join('')}</table>`
+        : '<div class="tip">暂无科目成绩，请在上方上传。</div>';
+      const m=await req('/api/admin/scores/subject/matrix?exam_id='+encodeURIComponent(exam));
+      if(!m.subjects.length){ $('subMatrix').innerHTML='<div class="tip">暂无数据</div>'; }
+      else{
+        const head=m.subjects.map(s=>`<th>${esc(s)}</th>`).join('');
+        const rows=m.students.map(r=>`<tr><td>${esc(r.name)}</td>${m.subjects.map(s=>`<td>${r.scores[s]==null?'—':r.scores[s]}</td>`).join('')}<td><b>${r.total}</b></td><td>${r.avg}</td></tr>`).join('');
+        $('subMatrix').innerHTML=`<table><tr><th>姓名</th>${head}<th>总分</th><th>平均</th></tr>${rows}</table>`;
+      }
+    }catch(e){ $('subStats').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  };
+  $('subTpl').onclick=async()=>{ const d=await req('/api/admin/scores/subject/template?exam_id='+encodeURIComponent(exam)+'&subject='+encodeURIComponent($('subName').value)+'&full_score='+encodeURIComponent($('subFull').value)); $('subCsv').value=d.csv; };
+  $('subFile').onchange=async e=>{
+    const f=e.target.files[0]; if(!f) return; $('subMsg').textContent='上传中…';
+    try{
+      const fd=new FormData(); fd.append('file', f);
+      const url='/api/admin/scores/subject/upload_file?exam_id='+encodeURIComponent(exam)+'&subject='+encodeURIComponent($('subName').value)+'&full_score='+encodeURIComponent($('subFull').value);
+      const r=await fetch(url,{method:'POST',headers:authOnly(),body:fd});
+      if(!r.ok){ let d=''; try{d=(await r.json()).detail||'';}catch(_){} throw new Error(d||('HTTP '+r.status)); }
+      const d=await r.json(); $('subMsg').textContent=`✅ 已从「${esc(d.filename||f.name)}」更新 ${d.updated} 条科目成绩`; subRefresh();
+    }catch(err){ $('subMsg').textContent='❌ '+err.message; }
+    finally{ e.target.value=''; }
+  };
+  $('subUp').onclick=async()=>{
+    const b=$('subUp'); b.disabled=true; $('subMsg').textContent='上传中…';
+    try{
+      const r=await req('/api/admin/scores/subject/upload','POST',{exam_id:exam, subject:$('subName').value, full_score:+$('subFull').value, csv:$('subCsv').value});
+      $('subMsg').textContent=`✅ 已更新 ${r.updated} 条科目成绩`; subRefresh();
+    }catch(e){ $('subMsg').textContent='❌ '+e.message; }
+    finally{ b.disabled=false; }
+  };
+  (async()=>{
+    try{
+      const o=await req('/api/admin/scores/subject/options?exam_id='+encodeURIComponent(exam));
+      const opts=[...new Set([...(o.major||[]), ...(o.public||[]), ...(o.existing||[])])];
+      $('subjectList').innerHTML=opts.map(s=>`<option>${esc(s)}</option>`).join('');
+      if(o.major && o.major.length) $('subName').value=o.major[0];
+      $('subMajor').textContent = o.major_name ? ('（'+o.major_name+' 专业课 + 公共基础课）') : '';
+    }catch(e){}
+  })();
+  subRefresh();
+};
+
+/* ================= 后台：数据查看 ================= */
+PANELS.dataMgmt = ()=>{
+  $('c-dataMgmt').innerHTML='<div class="load"><span class="spinner"></span>加载数据…</div>';
+  (async()=>{
+    try{
+      const d = await req('/api/admin/messages');
+      const rows=(d.messages||[]).map(m=>`<tr><td>${esc(m.ts||'')}</td><td>${esc(m.from_name)}</td><td>${m.scope==='class'?'通知':'私信'}</td><td>${esc(m.class_name||m.to_name||'')}</td><td>${esc(m.content)}</td></tr>`).join('')||'<tr><td colspan="5"><div class="tip">暂无数据</div></td></tr>';
+      $('c-dataMgmt').innerHTML = `<h2>🗂️ 全站留言与通知（共 ${(d.messages||[]).length} 条）</h2>
+        <table><tr><th>时间</th><th>发送人</th><th>类型</th><th>对象</th><th>内容</th></tr>${rows}</table>`;
+    }catch(e){ $('c-dataMgmt').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+  })();
+};
+
+/* ================= 通知与师生留言 ================= */
+const renderThread = (list, me)=>(list||[]).map(m=>{
+  const mine = m.from===me;
+  return `<div class="msg ${mine?'stu':'tch'}" style="max-width:88%;align-self:${mine?'flex-end':'flex-start'}">
+    <div style="font-size:11px;opacity:.65;margin-bottom:3px">${esc(m.from_name)} · ${esc(m.ts||'')}</div>${esc(m.content)}</div>`;
+}).join('');
+PANELS.messages = ()=>{
+  const all = (MAJORS||[]).flatMap(m=>(m.assessments||[]).map(a=>({...a, majorName:m.name})));
+  if(USER.role==='teacher'){
+    $('c-messages').innerHTML = `
+      <h3>📢 发布班级通知</h3>
+      <div class="row">
+        <label class="f">目标班级<select id="mnClass">${all.map(a=>`<option value="${a.exam_id}">${esc(a.majorName)} · ${esc(a.class_name)}</option>`).join('')}</select></label>
+      </div>
+      <textarea id="mnContent" placeholder="通知内容（可直接写，AI 也能帮你润色——见『教研助手』）"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="mnSend">发布通知</button><span class="tip" id="mnMsg"></span></div>
+      <hr style="margin:18px 0;border:none;border-top:1px solid var(--line)">
+      <h3>💬 单独给学生留言</h3>
+      <div class="row">
+        <label class="f">选择学生<select id="mtTo"></select></label>
+        <button class="btn ghost" id="mtLoad">加载对话</button>
+      </div>
+      <div class="chat" id="mtBox" style="margin-top:6px"></div>
+      <div class="chatrow"><input id="mtIn" placeholder="给该学生留言…"><button class="btn" id="mtSend">发送</button></div>
+      <hr style="margin:18px 0;border:none;border-top:1px solid var(--line)">
+      <h3>📥 我的消息（含学生留言与通知）</h3><div id="mInbox"></div>`;
+    (async()=>{
+      const c = await req('/api/messages/contacts');
+      $('mtTo').innerHTML = c.students.map(s=>`<option value="${s.username}">${esc(s.name)} · ${esc(s.major_id||'')}</option>`).join('');
+      const loadThread=async()=>{ const t=await req('/api/messages/thread?peer='+encodeURIComponent($('mtTo').value));
+        $('mtBox').innerHTML=renderThread(t.messages, USER.username)||'<div class="tip">还没有对话</div>'; $('mtBox').scrollTop=$('mtBox').scrollHeight; };
+      $('mtLoad').onclick=loadThread;
+      $('mtTo').onchange=loadThread;
+      $('mtSend').onclick=async()=>{ const v=$('mtIn').value; if(!v.trim())return; $('mtIn').value='';
+        await req('/api/messages/send','POST',{to:$('mtTo').value, content:v}); loadThread();
+        const ib=await req('/api/messages/inbox'); $('mInbox').innerHTML=renderInbox(ib.messages); };
+      $('mnSend').onclick=async()=>{ const v=$('mnContent').value; if(!v.trim())return; $('mnMsg').textContent='发送中…';
+        try{ await req('/api/messages/send','POST',{exam_id:$('mnClass').value, content:v}); $('mnMsg').textContent='✅ 已发布'; $('mnContent').value='';
+          const ib=await req('/api/messages/inbox'); $('mInbox').innerHTML=renderInbox(ib.messages); }catch(e){ $('mnMsg').textContent='❌ '+e.message; } };
+      loadThread();
+      const ib=await req('/api/messages/inbox'); $('mInbox').innerHTML=renderInbox(ib.messages);
+    })();
+  } else {
+    $('c-messages').innerHTML = `
+      <h3>📥 班级通知</h3><div id="sNotices"></div>
+      <hr style="margin:18px 0;border:none;border-top:1px solid var(--line)">
+      <h3>💬 和老师对话</h3>
+      <div class="chat" id="stBox"></div>
+      <div class="chatrow"><input id="stIn" placeholder="给老师留言…"><button class="btn" id="stSend">发送</button></div>
+      <div class="tip" style="margin-top:6px" id="stPeerHint">老师可以单独回复你，消息会显示在这里。</div>`;
+    (async()=>{
+      let peer='teacher', peerName='老师';
+      try{
+        const c = await req('/api/messages/contacts');
+        const list = (c.teachers || []).filter(t=>t.role==='teacher');
+        const mine = list.find(t=>t.major_id && t.major_id===USER.major_id) || list[0];
+        if(mine){ peer=mine.username; peerName=mine.name||peerName; }
+        $('stIn').placeholder='给'+peerName+'留言…';
+        const hint=$('stPeerHint'); if(hint) hint.textContent='当前对话：'+peerName+' · 老师可以单独回复你，消息会显示在这里。';
+      }catch(e){}
+      const load=async()=>{
+        try{
+          const t=await req('/api/messages/thread?peer='+encodeURIComponent(peer));
+          $('stBox').innerHTML=renderThread(t.messages, USER.username)||'<div class="tip">还没有对话，先给老师留言吧</div>';
+          $('stBox').scrollTop=$('stBox').scrollHeight;
+        }catch(e){ $('stBox').innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+        try{
+          const ib=await req('/api/messages/inbox');
+          const notices=ib.messages.filter(m=>m.scope==='class');
+          $('sNotices').innerHTML=notices.length?notices.map(m=>`<div class="warncard"><b>${esc(m.class_name)}</b> <span class="tip">${esc(m.ts||'')} · ${esc(m.from_name)}</span><div style="margin-top:4px;white-space:pre-wrap">${esc(m.content)}</div></div>`).join(''):'<div class="tip">暂无通知</div>';
+        }catch(e){}
+      };
+      $('stSend').onclick=async()=>{ const v=$('stIn').value; if(!v.trim())return; $('stIn').value='';
+        try{ await req('/api/messages/send','POST',{to:peer, content:v}); load(); }
+        catch(e){ alert('发送失败：'+e.message); } };
+      load();
+    })();
+  }
+};
+function renderInbox(list){
+  return list.length?list.slice().reverse().map(m=>`<div style="border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:7px">
+    <span class="chip ${m.scope==='class'?'t3':''}">${m.scope==='class'?'班级通知':'私信'}</span>
+    <b style="font-size:13px">${esc(m.from_name)}${m.to_name?' → '+esc(m.to_name):''}</b>
+    <span class="tip">${esc(m.ts||'')}${m.class_name?' · '+esc(m.class_name):''}</span>
+    <div style="font-size:13px;margin-top:4px;white-space:pre-wrap">${esc(m.content)}</div></div>`).join(''):'<div class="tip">暂无消息</div>';
+}
+
+/* ================= 教师端：AI 教研助手 ================= */
+PANELS.assistant = ()=>{
+  $('c-assistant').innerHTML = `
+    <div class="tip">向 AI 教研助手咨询教学设计、实训项目、评价方案等；也可让它帮你写班级通知。</div>
+    <div class="chat" id="asChat" style="margin-top:10px"></div>
+    <div class="chatrow"><input id="asIn" placeholder="例如：帮我设计一个为期两周的 PLC 实训项目"><button class="btn" id="asSend">发送</button></div>
+    <div class="row" style="margin-top:12px">
+      <label class="f">通知主题<input id="ntTopic" style="min-width:220px" placeholder="如 实训安全与下周安排"></label>
+      <label class="f">要点<input id="ntPoints" style="min-width:260px" placeholder="如 周一交作业、周三实操考核"></label>
+      <button class="btn ghost" id="ntBtn">生成班级通知</button>
+    </div>
+    <pre class="ai" id="ntAI" style="display:none"></pre>`;
+  const hist=[];
+  const add=(r,c)=>{ const d=document.createElement('div'); d.className='msg '+(r==='user'?'stu':'tch'); d.textContent=c; $('asChat').appendChild(d); $('asChat').scrollTop=$('asChat').scrollHeight; };
+  const ask=async()=>{ const t=$('asIn').value; if(!t.trim())return; $('asIn').value=''; hist.push({role:'user',content:t}); add('user',t);
+    const bub=document.createElement('div'); bub.className='msg tch'; bub.innerHTML='<div class="load"><span class="spinner"></span>思考中…</div>'; $('asChat').appendChild(bub);
+    let full='', pending='', textNode=null, started=false, frame=0, lastScroll=0;
+    const flush=()=>{
+      frame=0;
+      if(!started){ bub.innerHTML=''; textNode=document.createTextNode(''); bub.appendChild(textNode); started=true; }
+      if(pending){ textNode.appendData(pending); pending=''; }
+      const now=performance.now();
+      if(now-lastScroll>90){ lastScroll=now; const c=$('asChat'); if(c) c.scrollTop=c.scrollHeight; }
+    };
+    try{ await streamCall('/api/teacher/assistant/stream',{history:hist},ev=>{ if(ev.kind==='text'){ pending+=ev.delta; full+=ev.delta; if(!frame) frame=requestAnimationFrame(flush); } }); if(frame){cancelAnimationFrame(frame);frame=0;} if(pending) flush(); hist.push({role:'assistant',content:full}); }
+    catch(e){ if(frame){cancelAnimationFrame(frame);frame=0;} bub.innerHTML=''; bub.textContent='请求失败：'+e.message; } };
+  $('asSend').onclick=ask; $('asIn').onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();ask();} };
+  $('ntBtn').onclick=async()=>{ const el=$('ntAI'); const w=AIWriter(el,'班级通知（AI 生成）');
+    try{ await streamCall('/api/teacher/notice/stream',{topic:$('ntTopic').value, points:$('ntPoints').value},ev=>{ if(ev.kind==='text') w.append(ev.delta); }); w.end(); }
+    catch(e){ w.reset(); el.textContent='请求失败：'+e.message; } };
+};
+
+/* ================= 学生端：AI 学情分析 ================= */
+const studentStream = (panel, url, title, btnId)=>{
+  $('c-'+panel).innerHTML = `<div class="row"><button class="btn" id="${btnId}">${title}</button></div>
+    <div class="tip">AI 会结合你的六维能力、薄弱知识点与名次，给出专属分析。</div>
+    <div id="sd-${panel}"></div><pre class="ai" id="sAI-${panel}" style="display:none"></pre>`;
+  $('c-'+panel).querySelector('button').onclick=async()=>{
+    const b=$(btnId); b.disabled=true; const el=$('sAI-'+panel); el.style.display='none';
+    let w=null;
+    try{
+      await streamCall(url,{},ev=>{
+        if(ev.kind==='profile'){ $('sd-'+panel).innerHTML=statsGrid([[ev.payload.percent+'%','得分率'],[ev.payload.rank+' / '+ev.payload.class_size,'班级名次'],[ev.payload.tier,'分层']]); w=AIWriter(el,title); }
+        else if(ev.kind==='text'){ w&&w.append(ev.delta); }
+      });
+      w&&w.end();
+    }catch(e){ $('sd-'+panel).innerHTML=''; el.style.display='block'; el.textContent='请求失败：'+e.message; }
+    finally{ b.disabled=false; }
+  };
+};
+PANELS.analysis = ()=>studentStream('analysis','/api/student/analysis/stream','生成我的 AI 学情分析','sdBtnA');
+PANELS.skills = ()=>studentStream('skills','/api/student/skills/stream','生成技能提升推荐','sdBtnS');
+</script>
+</body>
+</html>
+

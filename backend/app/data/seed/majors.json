@@ -1,0 +1,73 @@
+{
+  "majors": [
+    {
+      "major_id": "soft",
+      "name": "软件技术",
+      "icon": "💻",
+      "ability_dims": [
+        "编程基础",
+        "数据结构",
+        "数据库应用",
+        "前端开发",
+        "后端开发",
+        "工程素养"
+      ],
+      "courses": [
+        "程序设计基础",
+        "数据结构",
+        "数据库原理",
+        "Web前端开发",
+        "Java后端开发"
+      ],
+      "assessment_id": "assess_soft1",
+      "class_name": "软件技术2024级1班",
+      "grade": "2024级"
+    },
+    {
+      "major_id": "ai",
+      "name": "人工智能技术应用",
+      "icon": "🤖",
+      "ability_dims": [
+        "数学基础",
+        "Python编程",
+        "机器学习",
+        "深度学习",
+        "数据处理",
+        "模型工程"
+      ],
+      "courses": [
+        "Python程序设计",
+        "数据分析与可视化",
+        "机器学习基础",
+        "深度学习入门",
+        "计算机视觉"
+      ],
+      "assessment_id": "assess_ai1",
+      "class_name": "人工智能2024级1班",
+      "grade": "2024级"
+    },
+    {
+      "major_id": "mech",
+      "name": "机电一体化技术",
+      "icon": "⚙️",
+      "ability_dims": [
+        "机械识图",
+        "电气控制",
+        "传感器技术",
+        "PLC编程",
+        "液压气动",
+        "安全规范"
+      ],
+      "courses": [
+        "机械制图",
+        "电气控制与PLC",
+        "传感器与检测技术",
+        "液压与气动",
+        "机电设备维修"
+      ],
+      "assessment_id": "assess_mech1",
+      "class_name": "机电2024级1班",
+      "grade": "2024级"
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "major_id": "soft",
+  "school": "武汉江夏职业技术学院",
+  "grade": "2024级",
+  "class_name": "软件技术2024级1班",
+  "subject": "专业综合能力测评",
+  "exam_name": "2025-2026学年专业技能测评",
+  "exam_date": "2026-06-18",
+  "full_score": 100,
+  "questions": [
+    {
+      "id": "q1",
+      "knowledge_point": "程序设计基础",
+      "chapter": "程序设计基础",
+      "qtype": "单选题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "编程基础"
+    },
+    {
+      "id": "q2",
+      "knowledge_point": "程序设计基础",
+      "chapter": "程序设计基础",
+      "qtype": "填空题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "数据结构"
+    },
+    {
+      "id": "q3",
+      "knowledge_point": "程序设计基础",
+      "chapter": "程序设计基础",
+      "qtype": "实操题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "数据库应用"
+    },
+    {
+      "id": "q4",
+      "knowledge_point": "数据结构",
+      "chapter": "数据结构",
+      "qtype": "单选题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "前端开发"
+    },
+    {
+      "id": "q5",
+      "knowledge_point": "数据结构",
+      "chapter": "数据结构",
+      "qtype": "填空题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "后端开发"
+    },
+    {
+      "id": "q6",
+      "knowledge_point": "数据库原理",
+      "chapter": "数据库原理",
+      "qtype": "实操题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "工程素养"
+    },
+    {
+      "id": "q7",
+      "knowledge_point": "数据库原理",
+      "chapter": "数据库原理",
+      "qtype": "单选题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "编程基础"
+    },
+    {
+      "id": "q8",
+      "knowledge_point": "数据库原理",
+      "chapter": "数据库原理",
+      "qtype": "填空题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "数据结构"
+    },
+    {
+      "id": "q9",
+      "knowledge_point": "Web前端开发",
+      "chapter": "Web前端开发",
+      "qtype": "实操题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "数据库应用"
+    },
+    {
+      "id": "q10",
+      "knowledge_point": "Web前端开发",
+      "chapter": "Web前端开发",
+      "qtype": "单选题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "前端开发"
+    },
+    {
+      "id": "q11",
+      "knowledge_point": "Java后端开发",
+      "chapter": "Java后端开发",
+      "qtype": "填空题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "后端开发"
+    },
+    {
+      "id": "q12",
+      "knowledge_point": "Java后端开发",
+      "chapter": "Java后端开发",
+      "qtype": "实操题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "工程素养"
+    }
+  ],
+  "students": [
+    {
+      "id": "s1",
+      "name": "杨雨",
+      "scores": {
+        "q1": 7,
+        "q2": 8,
+        "q3": 8,
+        "q4": 7,
+        "q5": 7,
+        "q6": 8,
+        "q7": 6,
+        "q8": 9,
+        "q9": 8,
+        "q10": 8,
+        "q11": 8,
+        "q12": 7
+      }
+    },
+    {
+      "id": "s2",
+      "name": "李思颖",
+      "scores": {
+        "q1": 7,
+        "q2": 7,
+        "q3": 9,
+        "q4": 7,
+        "q5": 6,
+        "q6": 6,
+        "q7": 4,
+        "q8": 8,
+        "q9": 6,
+        "q10": 5,
+        "q11": 5,
+        "q12": 7
+      }
+    },
+    {
+      "id": "s3",
+      "name": "王浩然",
+      "scores": {
+        "q1": 6,
+        "q2": 7,
+        "q3": 6,
+        "q4": 6,
+        "q5": 5,
+        "q6": 8,
+        "q7": 6,
+        "q8": 9,
+        "q9": 7,
+        "q10": 7,
+        "q11": 7,
+        "q12": 5
+      }
+    },
+    {
+      "id": "s4",
+      "name": "赵一凡",
+      "scores": {
+        "q1": 6,
+        "q2": 5,
+        "q3": 6,
+        "q4": 3,
+        "q5": 6,
+        "q6": 5,
+        "q7": 5,
+        "q8": 6,
+        "q9": 3,
+        "q10": 4,
+        "q11": 4,
+        "q12": 3
+      }
+    },
+    {
+      "id": "s5",
+      "name": "陈默",
+      "scores": {
+        "q1": 5,
+        "q2": 6,
+        "q3": 5,
+        "q4": 7,
+        "q5": 5,
+        "q6": 8,
+        "q7": 5,
+        "q8": 7,
+        "q9": 5,
+        "q10": 5,
+        "q11": 7,
+        "q12": 6
+      }
+    },
+    {
+      "id": "s6",
+      "name": "周雨桐",
+      "scores": {
+        "q1": 5,
+        "q2": 6,
+        "q3": 6,
+        "q4": 5,
+        "q5": 5,
+        "q6": 6,
+        "q7": 4,
+        "q8": 3,
+        "q9": 5,
+        "q10": 6,
+        "q11": 7,
+        "q12": 5
+      }
+    },
+    {
+      "id": "s7",
+      "name": "吴迪",
+      "scores": {
+        "q1": 5,
+        "q2": 4,
+        "q3": 4,
+        "q4": 6,
+        "q5": 4,
+        "q6": 4,
+        "q7": 3,
+        "q8": 3,
+        "q9": 3,
+        "q10": 3,
+        "q11": 5,
+        "q12": 6
+      }
+    },
+    {
+      "id": "s8",
+      "name": "郑好",
+      "scores": {
+        "q1": 8,
+        "q2": 8,
+        "q3": 6,
+        "q4": 7,
+        "q5": 8,
+        "q6": 7,
+        "q7": 6,
+        "q8": 6,
+        "q9": 7,
+        "q10": 8,
+        "q11": 7,
+        "q12": 8
+      }
+    }
+  ]
+}

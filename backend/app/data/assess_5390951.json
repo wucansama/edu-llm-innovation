@@ -1,0 +1,212 @@
+{
+  "major_id": "m5390950",
+  "school": "武汉江夏职业技术学院",
+  "grade": "2025级",
+  "class_name": "大数据2025级1班",
+  "subject": "专业综合能力测评",
+  "exam_name": "2025-2026学年专业技能测评",
+  "exam_date": "2026-09-14",
+  "full_score": 100,
+  "questions": [
+    {
+      "id": "q1",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "单选题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "基础理论"
+    },
+    {
+      "id": "q2",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "填空题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "实践操作"
+    },
+    {
+      "id": "q3",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "实操题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "问题分析"
+    },
+    {
+      "id": "q4",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "单选题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "工具应用"
+    },
+    {
+      "id": "q5",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "填空题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "团队协作"
+    },
+    {
+      "id": "q6",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "实操题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "职业规范"
+    },
+    {
+      "id": "q7",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "单选题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "基础理论"
+    },
+    {
+      "id": "q8",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "填空题",
+      "score": 9,
+      "full_score": 9,
+      "ability": "实践操作"
+    },
+    {
+      "id": "q9",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "实操题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "问题分析"
+    },
+    {
+      "id": "q10",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "单选题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "工具应用"
+    },
+    {
+      "id": "q11",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "填空题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "团队协作"
+    },
+    {
+      "id": "q12",
+      "knowledge_point": "专业核心课",
+      "chapter": "专业核心课",
+      "qtype": "实操题",
+      "score": 8,
+      "full_score": 8,
+      "ability": "职业规范"
+    }
+  ],
+  "students": [
+    {
+      "id": "s1",
+      "name": "学生01",
+      "scores": {
+        "q1": 8,
+        "q2": 8,
+        "q3": 9,
+        "q4": 5,
+        "q5": 9,
+        "q6": 7,
+        "q7": 7,
+        "q8": 8,
+        "q9": 6,
+        "q10": 7,
+        "q11": 5,
+        "q12": 4
+      }
+    },
+    {
+      "id": "s2",
+      "name": "学生02",
+      "scores": {
+        "q1": 5,
+        "q2": 5,
+        "q3": 7,
+        "q4": 5,
+        "q5": 7,
+        "q6": 6,
+        "q7": 5,
+        "q8": 7,
+        "q9": 8,
+        "q10": 7,
+        "q11": 7,
+        "q12": 6
+      }
+    },
+    {
+      "id": "s3",
+      "name": "学生03",
+      "scores": {
+        "q1": 5,
+        "q2": 6,
+        "q3": 6,
+        "q4": 6,
+        "q5": 7,
+        "q6": 4,
+        "q7": 7,
+        "q8": 6,
+        "q9": 6,
+        "q10": 5,
+        "q11": 7,
+        "q12": 3
+      }
+    },
+    {
+      "id": "s4",
+      "name": "学生04",
+      "scores": {
+        "q1": 6,
+        "q2": 3,
+        "q3": 4,
+        "q4": 6,
+        "q5": 5,
+        "q6": 6,
+        "q7": 6,
+        "q8": 5,
+        "q9": 3,
+        "q10": 6,
+        "q11": 4,
+        "q12": 6
+      }
+    },
+    {
+      "id": "s5",
+      "name": "学生05",
+      "scores": {
+        "q1": 3,
+        "q2": 3,
+        "q3": 5,
+        "q4": 3,
+        "q5": 5,
+        "q6": 4,
+        "q7": 5,
+        "q8": 6,
+        "q9": 3,
+        "q10": 5,
+        "q11": 4,
+        "q12": 4
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">智教学</title>
+  <desc id="desc">智教学 · 大学生技能教学 AI 智能体平台 Logo：字母 Z、打开的书本与 AI 星光</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="42%" stop-color="#4f46e5"/>
+      <stop offset="76%" stop-color="#0e7490"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="58%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#cffafe"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="18%" cy="12%" r="72%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".34"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfeff"/>
+      <stop offset="100%" stop-color="#67e8f9"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect x="12" y="12" width="488" height="488" rx="132" fill="url(#bg)"/>
+  <rect x="12" y="12" width="488" height="488" rx="132" fill="url(#halo)"/>
+  <rect x="26" y="26" width="460" height="460" rx="120" fill="none" stroke="#ffffff" stroke-opacity=".20" stroke-width="3"/>
+  <circle cx="256" cy="256" r="194" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="2" stroke-dasharray="2 11"/>
+
+  <!-- 字母 Z：代表“智”，也是平台名称的首字母 -->
+  <path d="M148 170 H364 L148 342 H364"
+        fill="none" stroke="url(#ink)" stroke-width="58"
+        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 打开的书本：技能教学与知识底座 -->
+  <path d="M120 392 C170 364 220 364 254 388 L254 424 C220 400 170 400 120 424 Z"
+        fill="#ffffff" fill-opacity=".92"/>
+  <path d="M392 392 C342 364 292 364 258 388 L258 424 C292 400 342 400 392 424 Z"
+        fill="#ffffff" fill-opacity=".92"/>
+  <path d="M256 388 V424" stroke="#0e7490" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- AI 星光：智能体与循证生成 -->
+  <path d="M398 96 L410 122 L436 134 L410 146 L398 172 L386 146 L360 134 L386 122 Z"
+        fill="url(#spark)" filter="url(#glow)"/>
+  <circle cx="438" cy="190" r="8" fill="#a5f3fc" fill-opacity=".9"/>
+  <circle cx="372" cy="205" r="5" fill="#ffffff" fill-opacity=".75"/>
+</svg>
